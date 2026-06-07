@@ -1,0 +1,41 @@
+name: Code Agent
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  code:
+    # Trigger when tdd-agent posts its tests comment
+    if: |
+      github.event.issue.pull_request == null &&
+      contains(github.event.comment.body, '<!-- tdd-agent -->')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+      contents: write
+
+    steps:
+      - name: Checkout example-agents
+        uses: actions/checkout@v4
+        with:
+          repository: baskard/example-agents
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run code-agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AGENTS_GH_TOKEN: ${{ secrets.AGENTS_GH_TOKEN }}
+        run: |
+          python -m agents.code_agent.agent \
+            --repo ${{ github.repository }} \
+            --issue ${{ github.event.issue.number }}

@@ -1,0 +1,38 @@
+name: Review Agent
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    # Only review PRs opened by the code-agent (branch prefix agent/)
+    if: startsWith(github.head_ref, 'agent/')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: read
+
+    steps:
+      - name: Checkout example-agents
+        uses: actions/checkout@v4
+        with:
+          repository: baskard/example-agents
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run review-agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AGENTS_GH_TOKEN: ${{ secrets.AGENTS_GH_TOKEN }}
+        run: |
+          python -m agents.review_agent.agent \
+            --repo ${{ github.repository }} \
+            --pr ${{ github.event.pull_request.number }}
